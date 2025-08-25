@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AD AETERNUM — Glitch Neon</title>
+
+<!-- Tipografías opcionales -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Gothic+A1:wght@300;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    /* Paleta configurable */
+    --bg-1: #0a0a0f;
+    --bg-2: #101018;
+    --gold: #f0d080;
+    --amber: #ffbf69;
+    --crimson: #ff2e63;
+    --cyan: #00f5d4;
+    --violet: #b5179e;
+    --neon: #e6fb04;
+    --ghost: #e0c090;
+
+    /* Intensidades de brillo */
+    --glow-weak: 0 0 6px currentColor;
+    --glow-mid: 0 0 14px currentColor, 0 0 22px currentColor;
+    --glow-strong: 0 0 14px currentColor, 0 0 28px currentColor, 0 0 48px currentColor;
+
+    /* Duraciones */
+    --t-fade: 1200ms;
+    --t-flicker: 2600ms;
+    --t-glitch: 1400ms;
+    --t-pulse: 1600ms;
+  }
+
+  /* Reset mínimo */
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    color: var(--ghost);
+    font-family: 'Gothic A1', system-ui, Segoe UI, Roboto, Arial, sans-serif;
+    overflow-x: hidden;
+    background: radial-gradient(1200px 800px at 20% 10%, rgba(255, 0, 122, 0.06), transparent 60%),
+                radial-gradient(1000px 700px at 80% 20%, rgba(0, 255, 234, 0.06), transparent 60%),
+                radial-gradient(900px 700px at 50% 95%, rgba(255, 240, 60, 0.05), transparent 70%),
+                linear-gradient(180deg, var(--bg-1), var(--bg-2) 20%, #06060a 100%);
+    position: relative;
+  }
+
+  /* "Proyección de neón que se derrite" - blur blobs animados */
+  .neon-bleed::before,
+  .neon-bleed::after {
+    content: "";
+    position: fixed;
+    inset: -20vmax;
+    filter: blur(80px) saturate(130%);
+    opacity: 0.18;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .neon-bleed::before {
+    background: conic-gradient(from 120deg, rgba(255,46,99,.35), rgba(0,245,212,.35), rgba(181,23,158,.35), rgba(255,46,99,.35));
+    animation: drift1 18s ease-in-out infinite alternate;
+  }
+  .neon-bleed::after {
+    background: radial-gradient(40% 35% at 70% 30%, rgba(255,191,105,.30), transparent 60%),
+                radial-gradient(35% 30% at 20% 70%, rgba(0,245,212,.30), transparent 60%);
+    mix-blend-mode: screen;
+    animation: drift2 22s ease-in-out infinite alternate;
+  }
+  @keyframes drift1 { to { transform: translate3d(4vw, -3vh, 0) rotate(15deg) scale(1.03); } }
+  @keyframes drift2 { to { transform: translate3d(-3vw, 2vh, 0) rotate(-10deg) scale(1.05); } }
+
+  /* Contenedor general encima del bleed */
+  .layer { position: relative; z-index: 1; }
+
+  /* LOGIN estilo cripta */
+  #loginScreen {
+  position: fixed; /* siempre encima */
+  inset: 0;        /* ocupa todo */
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: linear-gradient(180deg, rgba(10,10,14,.95), rgba(6,6,10,.95)); /* tapa todo */
+  z-index: 100; /* más alto que todo */
+  }
+
+  .login-panel {
+    width: min(92vw, 520px);
+    padding: 32px 28px;
+    background: linear-gradient(180deg, rgba(10,10,14,.85), rgba(6,6,10,.9));
+    border: 2px ridge #a7894a33;
+    border-radius: 14px;
+    box-shadow: 0 0 18px rgba(240,208,128,.25), inset 0 0 48px rgba(255,255,255,.02);
+    backdrop-filter: blur(6px);
+  }
+
+  .title {
+    position: relative;
+    margin: 0 0 8px 0;
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    font-size: clamp(38px, 6vw, 68px);
+    letter-spacing: .06em;
+    color: #fff;
+    text-shadow: 0 0 12px #fff, 0 0 24px var(--amber), 0 0 42px var(--crimson);
+    filter: saturate(140%);
+    animation: neonPulse var(--t-pulse) ease-in-out infinite;
+  }
+  /* Glitch RGB split */
+  .title::before,
+  .title::after {
+    content: attr(data-text);
+    position: absolute; inset: 0;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  .title::before { color: var(--cyan); transform: translate(1px, 0); filter: blur(.6px); opacity: .90; }
+  .title::after  { color: var(--crimson); transform: translate(-1px, 0); filter: blur(.6px); opacity: .85; }
+
+  /* Glitch slices */
+  .title {
+    --clip-a: polygon(0 2%, 100% 0, 100% 10%, 0 12%);
+    --clip-b: polygon(0 78%, 100% 80%, 100% 98%, 0% 100%);
+    --clip-c: polygon(0 40%, 100% 42%, 100% 58%, 0% 56%);
+  }
+  .title .slice { position: absolute; inset: 0; filter: brightness(1.4) saturate(1.2); mix-blend-mode: screen; pointer-events: none; }
+  .title .slice.a { clip-path: var(--clip-a); background: linear-gradient(90deg, #fff, var(--amber)); }
+  .title .slice.b { clip-path: var(--clip-b); background: linear-gradient(90deg, var(--cyan), #fff); }
+  .title .slice.c { clip-path: var(--clip-c); background: linear-gradient(90deg, var(--crimson), #fff); }
+  .title.glitch .slice { animation: sliceGlitch var(--t-glitch) steps(12, end) infinite; }
+  @keyframes sliceGlitch {
+    0%, 100% { transform: translate(0,0); opacity: .25; }
+    10% { transform: translate(-2px, 1px); }
+    20% { transform: translate(3px, -1px); }
+    30% { transform: translate(-1px, 2px) skewX(1deg); }
+    40% { transform: translate(2px, 0) skewX(-1deg); opacity: .45; }
+    60% { transform: translate(-3px, -1px); }
+    80% { transform: translate(2px, 1px); }
+  }
+
+  @keyframes neonPulse {
+    0%, 100% { text-shadow: 0 0 10px #fff, 0 0 22px var(--amber), 0 0 34px var(--crimson); }
+    50% { text-shadow: 0 0 14px #fff, 0 0 30px var(--cyan), 0 0 52px var(--violet); }
+  }
+
+  .subtitle { color: #d8b070; margin: 0 0 18px 2px; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; opacity: .85; }
+
+  .field {
+    display: grid; gap: 10px; margin: 18px 0 8px;
+  }
+  .field input {
+    padding: 12px 14px; font-size: 18px; color: var(--ghost);
+    background: #131318; border: 2px inset #c9a9683a; border-radius: 6px;
+    outline: none; box-shadow: inset 0 0 12px rgba(255,255,255,.04);
+  }
+  .btn {
+    margin-top: 14px; padding: 12px 18px; font-size: 16px;
+    color: #111; background: linear-gradient(180deg, #f6e3ba, #c9a968);
+    border: 2px outset #f0d080; border-radius: 8px; cursor: pointer; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .08em;
+    transition: transform .15s ease, filter .2s ease;
+  }
+  .btn:hover { transform: translateY(-1px); filter: drop-shadow(0 0 10px #f0d080); }
+
+  /* MAIN */
+  #mainContent { display: none; min-height: 100dvh; padding: clamp(20px, 4vw, 48px); display: grid; grid-template-columns: 1fr auto; gap: min(4vw, 40px); align-items: start; }
+
+  .welcome { font-size: 14px; color: #d8b070; margin: 6px 0 26px; opacity: .9; }
+
+  .sidebar { display: grid; gap: 14px; width: min(90vw, 540px); }
+
+  /* Botones tipo runa */
+  .option {
+    position: relative;
+    background: linear-gradient(145deg, #16161c, #23232a);
+    border: 2px groove #a7894a55;
+    border-radius: 12px;
+    padding: 12px 18px;
+    font-size: 18px;
+    letter-spacing: .04em;
+    color: #f3e6cd;
+    cursor: pointer;
+    isolation: isolate;
+    transition: transform .15s ease;
+  }
+  .option::before, .option::after {
+    content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none;
+  }
+  /* Borde irregular vivo */
+  .option::before {
+    background: conic-gradient(from 120deg, rgba(255,191,105,.0), rgba(255,191,105,.25), rgba(0,245,212,.15), rgba(181,23,158,.2), rgba(255,46,99,.25), rgba(255,191,105,.0));
+    filter: blur(6px) saturate(140%);
+    opacity: .0;
+    transition: opacity .25s ease;
+    mask: radial-gradient(120% 140% at 30% -10%, #000 40%, transparent 60%), radial-gradient(120% 140% at 120% 120%, #000 40%, transparent 60%);
+  }
+  /* Chispas */
+  .option::after {
+    inset: -10px; background:
+      radial-gradient(6px 6px at 12% 40%, rgba(255, 240, 120, .9), transparent 50%),
+      radial-gradient(6px 6px at 76% 60%, rgba(255, 80, 120, .9), transparent 50%),
+      radial-gradient(5px 5px at 32% 70%, rgba(0, 245, 212, .9), transparent 50%);
+    filter: blur(4px) saturate(160%);
+    mix-blend-mode: screen; opacity: 0; transition: opacity .25s ease;
+  }
+  .option:hover { transform: translateY(-1px) scale(1.015); }
+  .option:hover::before, .option:hover::after { opacity: .9; animation: runeFlow 3.6s ease-in-out infinite alternate; }
+
+  @keyframes runeFlow {
+    0%   { filter: blur(5px) hue-rotate(0deg); }
+    50%  { filter: blur(7px) hue-rotate(20deg); }
+    100% { filter: blur(6px) hue-rotate(-15deg); }
+  }
+
+  /* Mensaje vertical con glitch suave */
+  #verticalMessage {
+    position: fixed; right: clamp(6px, 1.6vw, 14px); top: 50%; transform: translateY(-50%);
+    writing-mode: vertical-rl; text-orientation: mixed;
+    font-family: 'Cinzel', serif; font-size: clamp(18px, 2.4vw, 26px);
+    color: #fff; letter-spacing: .06em;
+    text-shadow: 0 0 8px #fff, 0 0 16px var(--cyan), 0 0 26px var(--violet);
+    filter: saturate(140%);
+    user-select: none; pointer-events: none;
+  }
+  #verticalMessage span {
+    position: relative; display: inline-block;
+    animation: vertFlicker var(--t-flicker) linear infinite;
+  }
+  #verticalMessage span::before,
+  #verticalMessage span::after {
+    content: attr(data-text); position: absolute; inset: 0; mix-blend-mode: screen;
+  }
+  #verticalMessage span::before { color: var(--cyan); transform: translate(0.6px, 0); filter: blur(.5px); opacity: .85; }
+  #verticalMessage span::after  { color: var(--crimson); transform: translate(-0.6px, 0); filter: blur(.5px); opacity: .85; }
+  @keyframes vertFlicker {
+    0%, 100% { opacity: 1; transform: translateY(-50%) translateX(0); }
+    10% { opacity: .85; }
+    20% { transform: translateY(-50%) translateX(-0.6px); }
+    45% { opacity: .92; }
+    60% { transform: translateY(-50%) translateX(0.6px); }
+    75% { opacity: .88; }
+  }
+
+  /* Música control */
+  #musicControl {
+    position: fixed; bottom: 20px; left: 20px; z-index: 3;
+    padding: 10px 14px; color: #111; font-weight: 800; letter-spacing: .08em;
+    background: linear-gradient(180deg, #f6e3ba, #c9a968);
+    border: 2px outset #f0d080; border-radius: 10px; cursor: pointer;
+    text-transform: uppercase; box-shadow: 0 0 12px rgba(240,208,128,.35);
+  }
+  #musicControl:hover { filter: drop-shadow(0 0 10px #f0d080); }
+
+  footer { position: fixed; bottom: 6px; width: 100%; text-align: center; font-size: 12px; color: #777; z-index: 1; }
+
+  /* Transiciones de escena */
+  .fade-in { animation: fadeIn var(--t-fade) ease forwards; }
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+
+    /* Accesibilidad: respeta reduce motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+
+  /* ======================= */
+  /* Secciones Fotos/Escritos */
+  /* ======================= */
+  #fotos-section, 
+  #escritos-section {
+    margin-top: 30px;
+    padding: 20px;
+    background: rgba(10,10,14,0.6);
+    border: 2px ridge rgba(240,208,128,0.25);
+    border-radius: 12px;
+    box-shadow: 0 0 14px rgba(240,208,128,0.15), inset 0 0 22px rgba(255,255,255,0.04);
+    animation: fadeIn 1s ease forwards;
+  }
+
+  /* …resto del bloque… */
+</style>
+</head>
+<body class="neon-bleed">
+
+<!-- LOGIN -->
+<section id="loginScreen" class="layer">
+  <div class="login-panel">
+    <h1 class="title glitch" data-text="AD AETERNUM">
+      AD AETERNUM
+      <i class="slice a"></i>
+      <i class="slice b"></i>
+      <i class="slice c"></i>
+    </h1>
+    <p class="subtitle">Acceso a la cripta digital:)</p>
+
+    <label class="field" for="claveInput">
+      <input type="text" id="claveInput" inputmode="text" autocomplete="off" placeholder="Ingresa la palabra clave…" />
+    </label>
+    <button class="btn" id="enterBtn" type="button">Entrar</button>
+  </div>
+</section>
+
+<!-- MAIN -->
+<main id="mainContent" class="layer" aria-hidden="true">
+  <div>
+    <h2 class="title glitch" data-text="AD AETERNUM" style="font-size: clamp(30px,5vw,54px); margin: 0 0 4px 0;">
+      AD AETERNUM
+      <i class="slice a"></i>
+      <i class="slice b"></i>
+      <i class="slice c"></i>
+    </h2>
+    <div class="welcome">Bienvenida a nuestro sitio digital.</div>
+
+    <nav class="sidebar" aria-label="Secciones">
+      <button class="option" type="button" data-section="fotos">Fotos</button>
+      <button class="option" type="button" data-section="escritos">Escritos</button>
+    </nav>
+  </div>
+
+  <div id="verticalMessage" aria-hidden="true">
+    <span id="verticalSpan" data-text="¿do you want to kill me?">¿do you want to kill me?</span>
+  </div>
+
+  <!-- 🎨 Sección de Fotos -->
+  <section id="fotos-section" style="display: none;">
+  <h2>📸 Mis Fotos</h2>
+  <div id="fotos-container"></div>
+  <button onclick="agregarFoto()">➕ Añadir Foto</button>
+</section>
+
+  <!-- ✒️ Sección de Escritos -->
+  <section id="escritos-section" style="display: none;">
+  <h2>📝 Mis Escritos</h2>
+  <div id="escritos-container"></div>
+  <button onclick="agregarEscrito()">➕ Añadir Escrito</button>
+</section>
+
+  <!-- AUDIO -->
+  <audio id="musica" loop preload="auto">
+    <source src="assets/music/zein.mp3" type="audio/mpeg" />
+    Tu navegador no soporta audio.
+  </audio>
+  <button id="musicControl" type="button">Play/Pause Música</button>
+</main>
+
+<footer>&copy; 2025 ZEZE</footer>
+
+<!-- Filtros SVG opcionales para futuros efectos (por si quieres usar displacement) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="noiseDisplace">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+
+<script>
+  // ====== CONFIG ======
+  const claveCorrecta = "borgoña"; // cambia aquí si la clave varía
+
+  // ====== ELEMENTOS ======
+  const loginScreen = document.getElementById('loginScreen');
+  const mainContent = document.getElementById('mainContent');
+  const enterBtn = document.getElementById('enterBtn');
+  const claveInput = document.getElementById('claveInput');
+  const musica = document.getElementById('musica');
+  const musicControl = document.getElementById('musicControl');
+  const verticalSpan = document.getElementById('verticalSpan');
+
+  // ====== ACCESO ======
+  function entrar() {
+    const input = claveInput.value.trim().toLowerCase();
+    if (input === claveCorrecta) {
+      loginScreen.style.display = 'none';
+      mainContent.style.display = 'grid';
+      mainContent.classList.add('fade-in');
+      mainContent.setAttribute('aria-hidden', 'false');
+
+      // Iniciar música tras interacción del usuario (evita bloqueo de autoplay)
+      try { musica.play(); } catch (e) { /* silencioso */ }
+    } else {
+      // Micro-temblor visual en error
+      loginScreen.animate([
+        { transform: 'translateX(0)' },
+        { transform: 'translateX(-6px)' },
+        { transform: 'translateX(6px)' },
+        { transform: 'translateX(0)' }
+      ], { duration: 200, iterations: 1 });
+    }
+  }
+  enterBtn.addEventListener('click', entrar);
+  claveInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') entrar(); });
+
+  // ====== MÚSICA ======
+  musica.volume = 0.12;
+  musicControl.addEventListener('click', () => {
+    if (musica.paused) musica.play(); else musica.pause();
+  });
+
+  // ====== VERTICAL GLITCH kill/kiss ======
+  let showKill = true;
+  setInterval(() => {
+    const text = `¿do you want to ${showKill ? 'kill' : 'kiss'} me?`;
+    // Pequeño "glitch" cromático al cambiar
+    verticalSpan.animate([
+      { transform: 'translateX(0)' },
+      { transform: 'translateX(-1.2px)' },
+      { transform: 'translateX(1px)' },
+      { transform: 'translateX(0)' }
+    ], { duration: 260, easing: 'steps(6, end)' });
+    verticalSpan.textContent = text;
+    verticalSpan.setAttribute('data-text', text);
+    showKill = !showKill;
+  }, 1500);
+
+  // ====== Hover de opciones con chispa aleatoria ======
+  const options = document.querySelectorAll('.option');
+  options.forEach(btn => {
+    btn.addEventListener('mouseenter', () => {
+      // Pequeño destello al entrar
+      btn.animate([
+        { boxShadow: '0 0 0 rgba(255, 220, 140, 0)' },
+        { boxShadow: '0 0 24px rgba(255, 220, 140, .35)' },
+        { boxShadow: '0 0 0 rgba(255, 220, 140, 0)' }
+      ], { duration: 520, easing: 'ease-out' });
+    });
+  });
+
+  // ====== Manejo de secciones ======
+function mostrarSeccion(id) {
+  // Ocultar todas
+  document.querySelectorAll('main section').forEach(sec => {
+    if (sec.id.endsWith("-section")) sec.style.display = "none";
+  });
+  // Mostrar la elegida
+  document.getElementById(id + "-section").style.display = "block";
+}
+
+document.querySelectorAll('[data-section]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const section = btn.getAttribute('data-section');
+    mostrarSeccion(section);
+  });
+});
+
+// ====== Añadir fotos ======
+function agregarFoto() {
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "image/*";
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = document.createElement("img");
+        img.src = ev.target.result;
+        img.style.width = "160px";
+        img.style.margin = "10px";
+        img.style.border = "2px solid #f0d080";
+        img.style.borderRadius = "8px";
+        document.getElementById("fotos-container").appendChild(img);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+  input.click();
+}
+
+// ====== Añadir escritos ======
+function agregarEscrito() {
+  const texto = prompt("Escribe tu recuerdo:");
+  if (texto && texto.trim() !== "") {
+    const p = document.createElement("p");
+    p.textContent = texto;
+    p.style.padding = "6px 0";
+    document.getElementById("escritos-container").appendChild(p);
+  }
+}
+
+</script>
+</body>
+</html>
